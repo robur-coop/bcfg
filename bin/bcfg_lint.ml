@@ -26,8 +26,8 @@ let run _quiet cfg in_place input =
   match (in_place, input) with
   | true, None ->
       error_msgf "Cannot use $(b,--in-place) when reading from standard input."
-  | _ -> (
-      match read_and_parse input with
+  | _ ->
+      begin match read_and_parse input with
       | Error err ->
           Fmt.epr "%a: %a.@."
             Fmt.(option ~none:(any "<stdin>") string)
@@ -42,7 +42,8 @@ let run _quiet cfg in_place input =
               let@ () = fun () -> close_out oc in
               Seq.iter (output_string oc) seq
           | _ -> Seq.iter (output_string stdout) seq);
-          Ok 0)
+          Ok 0
+      end
 
 open Cmdliner
 open Bcfg_cli
