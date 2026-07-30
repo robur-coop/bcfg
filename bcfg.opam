@@ -6,21 +6,21 @@ homepage:     "https://github.com/robur-coop/bcfg"
 bug-reports:  "https://github.com/robur-coop/bcfg/issues"
 dev-repo:     "git+https://github.com/robur-coop/bcfg.git"
 doc:          "https://robur-coop.github.io/bcfg/"
-license:      "MIT"
-synopsis:     "A boring configuration format"
+license:      "ISC"
+synopsis:     "A boringly simple configuration format"
 build: [
   [ "dune" "subst" ] {dev}
   [ "dune" "build" "-p" name "-j" jobs ]
-  [ "dune" "runtest" "-p" name "-j" jobs ]
-  [ "sh" "-ex" "packaging/debian/create-package.sh" ] {os-family = "debian" | os-family = "ubuntu" }
+  [ "dune" "runtest" "-p" name "-j" jobs ] {with-test}
+  [ "sh" "-ex" "packaging/debian/create_package.sh" ] {os-family = "debian" | os-family = "ubuntu" }
 ]
 depends: [
-  "ocaml"       {>= "4.08.0"}
-  "dune"
+  "ocaml" {>= "4.08.0"}
+  "dune" {>= "2.8"}
   "fmt"
   "logs"
-  "cmdliner"
-  "menhir"
+  "cmdliner" {>= "2.0.0"}
+  "menhir" {>= "20260209"}
   "uutf" {with-test}
   "crowbar" {with-test}
   "hxd" {with-test}
