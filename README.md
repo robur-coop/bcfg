@@ -53,6 +53,7 @@ allows information to be stored that can be "characterised" and retrieved using
 this characterisation. A fairly spontaneous characterisation consists of
 associating a "key" with values: a key that crystallises a (tacit?) agreement
 between the developer and the user as a good characterisation of the value:
+
 ```cfg
 username dinosaure
 ```
@@ -60,6 +61,7 @@ username dinosaure
 However, a value can also be characterised in several ways. In other words, a
 value can correspond to several pieces of information required by the
 application:
+
 ```cfg
 dinosaure as_github_username as_login
 ```
@@ -71,6 +73,7 @@ define how to interpret these two elements.
 
 Finally, if we consider these two interpretations, that the directive is the
 characterisation of a value, it can be supplemented by other sub-directives.
+
 ```cfg
 username dinosaure {
   website https://blog.osau.re/
@@ -170,8 +173,8 @@ manipulate, process and transform another language (`ml` stands for Meta
 Language). Tools such as [Menhir][menhir] also provide a comprehensive overview
 of the lexical and syntactic description of `bcfg`.
 
-It is therefore possible to install `bcfg` via [OPAM] (the OCaml package
-manager). The `bcfg` tool itself is available on our `apt.robur.coop`
+It is therefore possible to install `bcfg` via [OPAM][opam] (the OCaml package
+manager). The `bcfg` tool itself is also available on our `apt.robur.coop`
 repository:
 
 ```shell
@@ -184,7 +187,7 @@ $ sudo apt update
 $ sudo apt install bcfg
 ```
 
-### Tools
+#### Tools
 
 `bcfg` also provides three other tools for working with configuration files:
 - `bcfg validate`, which validates a configuration file and can also explain any
@@ -195,7 +198,7 @@ $ sudo apt install bcfg
 - `bcfg lint`, which correctly indents an entire configuration file according to
   the user's preferences
 
-### Libraries for OCaml developpers
+#### Libraries for OCaml developpers
 
 Finally, there are several libraries available for working with configuration
 files. You can essentially parse or generate configuration files, but what may
