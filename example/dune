@@ -1,0 +1,6 @@
+(test
+ (name services)
+ (package bcfgt)
+ (modules services)
+ (deps services.cfg)
+ (libraries bcfg bcfgt))
