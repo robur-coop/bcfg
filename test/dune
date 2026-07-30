@@ -1,7 +1,12 @@
+(rule
+ (copy ../example/services.cfg services.cfg))
+
 (cram
  (deps
   (source_tree materials/valid)
   (source_tree materials/invalid)
+  services.cfg
+  ../example/services.exe
   %{bin:bcfg}))
 
 (library
