@@ -93,41 +93,249 @@ let cmd =
         "$(tname) selects directives from a $(b,bcfg) configuration using a \
          small query language and prints them back, either as $(b,bcfg) or as \
          JSON (to be piped into tools such as $(b,jq)).";
-      `S "QUERY LANGUAGE";
-      `P "$(b,foo) selects the top-level directives named \"foo\".";
       `P
-        "$(b,*) matches any name, e.g. $(b,robur.members.*) lists every child \
-         of $(b,members) and $(b,*) alone selects all the top-level \
-         directives.";
-      `P "$(b,foo.bar) selects the \"bar\" sub-directives of \"foo\".";
-      `P "$(b,foo[0]) keeps the first parameter of the matching directives.";
+        "A $(b,bcfg) document is a list of directives, and a directive is a \
+         name, a list of parameters and a list of children (themselves \
+         directives). A query works on that shape only: it starts from the \
+         list of top-level directives and every step of the query turns a list \
+         of directives into another list of directives. The result is \
+         therefore always a list of directives, which is what $(tname) prints. \
+         There is no other kind of value: even a single parameter such as a \
+         port number comes out as a directive whose name is that parameter.";
       `P
-        "$(b,foo\\(a|b\\)) keeps the \"foo\" directives having a parameter \
-         matching \"a\" or \"b\".";
+        "All the examples below run on the configuration file shipped in the \
+         $(b,example/) directory of the distribution:";
+      `Pre
+        "# The virtual host used when no other one matches.\n\
+         default www.example.org\n\n\
+         service www.example.org public {\n\
+        \  memory 128\n\
+        \  weight 1.5\n\
+        \  log debug\n\
+        \  listen 80\n\
+        \  listen 443\n\
+        \  upstream {\n\
+        \    kind tcp\n\
+        \    host 10.0.0.2\n\
+        \    port 8080\n\
+        \  }\n\
+        \  tls {\n\
+        \    certificate /etc/ssl/www.example.org.pem\n\
+        \    key /etc/ssl/www.example.org.key\n\
+        \  }\n\
+         }\n\n\
+         service git.example.org internal {\n\
+        \  memory 256\n\
+        \  weight 1.\n\
+        \  log info\n\
+        \  listen 22\n\
+        \  upstream {\n\
+        \    kind unix\n\
+        \    path /run/git.sock\n\
+        \  }\n\
+         }\n\n\
+         service static.example.org public {\n\
+        \  memory 64\n\
+        \  weight 0.5\n\
+        \  log quiet\n\
+        \  listen 80\n\
+        \  upstream {\n\
+        \    kind tcp\n\
+        \    host 10.0.0.3\n\
+        \    port 8081\n\
+        \  }\n\
+         }\n\n\
+         group production {\n\
+        \  member www.example.org\n\
+        \  member git.example.org\n\n\
+        \  group staging {\n\
+        \    member static.example.org\n\
+        \  }\n\
+         }";
+      `S "SELECTING DIRECTIVES";
       `P
-        "$(b,foo\\(:bar\\)) keeps the \"foo\" directives that contain a child \
-         (sub-directive) whose name matches \"bar\", e.g. $(b,*\\(:members\\)) \
-         lists the directives that define a $(b,members) block.";
+        "These constructs choose $(i,which) directives are kept and how deep \
+         the query goes.";
+      `I
+        ( "$(b,foo)",
+          "Keeps the directives named \"foo\" at the current level. At the \
+           beginning of a query, the current level is the list of top-level \
+           directives, so $(b,service) selects the three services of our \
+           example." );
+      `I
+        ( "$(b,*)",
+          "Keeps every directive of the current level, whatever its name." );
+      `I
+        ( "$(b,foo.bar)",
+          "Descends: $(b,bar) is applied to the children of the directives \
+           selected by $(b,foo). It can be repeated, e.g. \
+           $(b,service.upstream.port) reaches the port of every upstream. Note \
+           that a query never descends by itself: what is not reached by a \
+           $(b,.) is not looked at." );
+      `I
+        ( "$(b,foo[N])",
+          "Takes the N-th parameter (counting from 0) of each selected \
+           directive: the parameter becomes the name of the resulting \
+           directive and the children are kept. Directives with fewer \
+           parameters are dropped. This is how you extract a value: \
+           $(b,service.listen) prints \"listen 80\" whereas \
+           $(b,service.listen[0]) prints \"80\"." );
+      `S "FILTERING DIRECTIVES";
       `P
-        "$(b,foo\\(^bar\\)) and $(b,foo\\(:^bar\\)) are the anti-joins: keep \
-         the directives that have $(i,no) parameter (resp. no child) matching \
-         \"bar\". For instance $(b,user\\(:^email\\)) lists the users without \
-         an $(b,email). (Note the difference with $(b,:!bar), which keeps \
-         directives having $(i,some) child whose name is not \"bar\".)";
+        "A filter keeps or discards the directives of the current level \
+         according to a $(b,pattern) (see below). It never descends and never \
+         changes what is selected, so it can be inserted anywhere in a query \
+         and repeated: $(b,service\\(public\\)\\(:^tls\\)) keeps the public \
+         services that have no $(b,tls) block.";
+      `I
+        ( "$(b,foo\\(PAT\\))",
+          "Keeps the directives having $(i,at least one) parameter matching \
+           $(i,PAT), e.g. $(b,service\\(public\\))." );
+      `I
+        ( "$(b,foo\\(^PAT\\))",
+          "The anti-join: keeps the directives having $(i,no) parameter \
+           matching $(i,PAT), e.g. $(b,service\\(^public\\)) selects the \
+           services that are not public." );
+      `I
+        ( "$(b,foo\\(:PAT\\))",
+          "Keeps the directives having at least one child whose $(i,name) \
+           matches $(i,PAT), e.g. $(b,service\\(:tls\\)) selects the services \
+           that define a $(b,tls) block." );
+      `I
+        ( "$(b,foo\\(:^PAT\\))",
+          "Keeps the directives having no child whose name matches $(i,PAT), \
+           e.g. $(b,service\\(:^tls\\)) selects the services that do $(i,not) \
+           define a $(b,tls) block." );
+      `I
+        ( "$(b,\\(PAT\\)foo)",
+          "Keeps the directives whose $(i,name) matches $(i,PAT). Alone, \
+           $(b,\\(PAT\\)) filters the names of the current level: \
+           $(b,\\(&,!service,!group\\)) selects the top-level directives that \
+           are neither a service nor a group, and $(b,group.\\(!member\\)*) \
+           selects the children of $(b,group) that are not members." );
+      `S "PATTERNS";
       `P
-        "$(b,@\\(foo.bar\\)) substitutes the value of the sub-query \
-         $(b,foo.bar). It can be used as a pattern, e.g. \
-         $(b,\\(@\\(me.username\\)\\)) selects the top-level directive whose \
-         name is the value of $(b,me.username). $(b,@) is preferred over the \
-         equivalent $(b,\\$\\(...\\)) because it is not special inside shell \
-         double quotes.";
+        "A pattern says how a single word (a parameter, or the name of a \
+         directive) is matched. The comparison is a plain string equality: \
+         there is no globbing and no regular expression.";
+      `I ("$(i,word)", "Matches that exact word.");
+      `I ("$(b,*)", "Matches any word.");
+      `I ("$(b,!PAT)", "Matches when the pattern $(i,PAT) does not match.");
+      `I
+        ( "$(b,PAT|PAT)",
+          "Matches when either side matches. $(b,\\(|,A,B,C\\)) is the same \
+           thing with more than two alternatives." );
+      `I
+        ( "$(b,PAT&PAT)",
+          "Matches when both sides match. $(b,\\(&,A,B,C\\)) is the n-ary \
+           form. Parentheses group patterns, as in \
+           $(b,service\\(\\(public|internal\\)&!internal\\))." );
+      `P
+        "Beware of the difference between $(b,!) and $(b,^). A filter asks \
+         whether $(i,some) parameter matches, so $(b,service\\(!public\\)) \
+         keeps a service as soon as it has one parameter that is not \
+         \"public\" (its host name always is), which selects everything. To \
+         express \"is not public\", use the anti-join \
+         $(b,service\\(^public\\)), which requires that $(i,no) parameter \
+         matches.";
+      `S "SUBSTITUTIONS";
+      `P
+        "$(b,@\\(QUERY\\)) is a pattern whose words are computed from the \
+         document itself. The sub-query is evaluated against the $(i,whole) \
+         document (not against the current level) and each resulting directive \
+         gives one word: its first parameter, or its name when it has none, \
+         exactly as $(b,QUERY[0]) would print it. The pattern matches when the \
+         tested word is one of them.";
+      `P
+        "For instance $(b,service\\(@\\(default[0]\\)\\)) selects the service \
+         designated by the $(b,default) directive, and \
+         $(b,service\\(@\\(group.member[0]\\)\\)) selects the services that \
+         are listed in a group. Since it is a pattern, it composes with the \
+         operators above: $(b,service\\(!@\\(group.member[0]\\)\\)) selects \
+         the services that no group mentions.";
+      `P
+        "$(b,\\$\\(QUERY\\)) is an alias of $(b,@\\(QUERY\\)) for those used \
+         to $(b,jq). $(b,@) is preferred because it is not special inside \
+         shell double quotes. Note that a substitution is only a pattern: it \
+         appears where a pattern is expected, never as a query on its own.";
+      `S "QUOTING";
       `P
         "Words follow the same lexical rules as the configuration format \
          itself: a value containing characters that are meaningful to the \
-         query language (dots, slashes, brackets, ...) must be quoted with \
-         $(b,'...') or $(b,\"...\"), e.g. \
-         $(b,server\\('www.example.org'\\).listen). Single quotes are handy \
-         inside shell double quotes.";
+         query language (dots, brackets, parentheses, $(b,!), $(b,|), $(b,&), \
+         $(b,:), $(b,^), $(b,*), $(b,@)) must be quoted with $(b,'...') or \
+         $(b,\"...\"), e.g. $(b,service\\('www.example.org'\\).listen). \
+         Unquoted, $(b,www.example.org) would be read as three names separated \
+         by dots. Inside quotes, $(b,\\\\xNN) denotes an arbitrary byte, which \
+         is the way to name a value that is not valid UTF-8. Single quotes are \
+         handy inside shell double quotes, and vice versa.";
+      `S "OUTPUT";
+      `P
+        "By default the result is printed as $(b,bcfg), using the output \
+         configuration options (indentation, margin, escaping) described \
+         below. The result is a real configuration file: it can be fed back to \
+         $(tname).";
+      `P
+        "With $(b,-o json), the result is printed as JSON. A list of \
+         directives becomes an object keyed by directive names; a name \
+         appearing several times becomes an array (which means that the shape \
+         of the output depends on the document: one $(b,listen) directive \
+         gives a string, two give an array). A directive with children becomes \
+         an object, and its own parameters, if any, are stored under the \
+         $(b,\\$params) key. A directive without children is its parameters: \
+         $(b,null) when there is none, a string when there is one, an array \
+         otherwise. Values are always strings, since $(b,bcfg) has no notion \
+         of number or boolean.";
+      `S "LARGE FILES";
+      `P
+        "A query that contains no substitution never looks outside the \
+         top-level directive being examined. Such a query is evaluated in a \
+         streaming fashion, one top-level directive at a time, and $(tname) \
+         does not need to hold the whole document in memory. As soon as an \
+         $(b,@\\(...\\)) appears, the document must be fully parsed first, \
+         because the sub-query may refer to any part of it.";
+      `S Manpage.s_examples;
+      `P "Get the certificate of a given service:";
+      `Pre
+        "\\$ bcfg query \"service\\('www.example.org'\\).tls.certificate[0]\" \
+         services.cfg\n\
+         /etc/ssl/www.example.org.pem";
+      `P "List the ports of the public services:";
+      `Pre
+        "\\$ bcfg query 'service\\(public\\).listen[0]' services.cfg\n\
+         80\n\
+         443\n\
+         80";
+      `P "Show the services that are not public:";
+      `Pre
+        "\\$ bcfg query 'service\\(^public\\)[0]' services.cfg\n\
+         git.example.org {\n\
+        \  memory 256\n\
+        \  weight 1.\n\
+        \  log info\n\
+        \  listen 22\n\
+        \  upstream {\n\
+        \    kind unix\n\
+        \    path /run/git.sock\n\
+        \  }\n\
+         }";
+      `P "Ask for the service designated by another directive of the file:";
+      `Pre
+        "\\$ bcfg query 'service\\(@\\(default[0]\\)\\).listen[0]' services.cfg\n\
+         80\n\
+         443";
+      `P "Produce a CSV summary with $(b,jq):";
+      `Pre
+        "\\$ bcfg query -o json 'service[0]' services.cfg \\\\\n\
+        \  | jq -r 'to_entries[]\n\
+        \           | [ .key, \\([.value.listen] | flatten | join\\(\" \
+         \"\\)\\) ]\n\
+        \           | @csv'\n\
+         \"www.example.org\",\"80 443\"\n\
+         \"git.example.org\",\"22\"\n\
+         \"static.example.org\",\"80\"";
+      `S Manpage.s_see_also;
+      `P "$(b,bcfg-validate)(1), $(b,bcfg-lint)(1), $(b,bcfg-iso)(1)";
     ]
   in
   let info = Cmd.info "query" ~doc ~man in
