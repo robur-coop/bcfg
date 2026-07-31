@@ -2,6 +2,7 @@
  (copy ../example/services.cfg services.cfg))
 
 (cram
+ (package bcfgt)
  (deps
   (source_tree materials/valid)
   (source_tree materials/invalid)
@@ -15,6 +16,7 @@
 
 (test
  (name test_stream)
+ (package bcfg)
  (modules test_stream)
  (libraries test bcfg))
 
@@ -27,19 +29,23 @@
 (test
  (name test_lexer)
  (modules test_lexer)
+ (package bcfg)
  (libraries test bcfg))
 
 (test
  (name test_parser)
  (modules test_parser)
+ (package bcfg)
  (libraries test bcfg))
 
 (test
  (name test_json)
  (modules test_json)
+ (package bcfg)
  (libraries test bcfg))
 
 (test
  (name test_query)
  (modules test_query)
+ (package bcfg)
  (libraries test bcfg bcfgq))
